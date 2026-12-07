@@ -246,7 +246,7 @@ class PlotCard(Card):
         if x_values is not None and y_values is not None and len(x_values) and figure.axes:
             self._hover = HoverAnnotator(canvas, figure.axes[0], x_values, y_values,
                                          labels or [str(i + 1) for i in range(len(x_values))])
-        canvas.draw_idle()
+        canvas.draw()
         QTimer.singleShot(0, self._safe_fit_canvas)
         self.copy_button.setEnabled(True)
         self.save_button.setEnabled(True)

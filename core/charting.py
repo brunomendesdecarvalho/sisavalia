@@ -404,6 +404,7 @@ def shap_summary_plot(
         1, 2, figsize=(9.4, height), dpi=100,
         gridspec_kw={"width_ratios": [1.0, 1.45]},
         sharey=True,
+        layout="constrained",
     )
     fig.patch.set_facecolor(BG)
     ax_bar.set_facecolor(BG)
@@ -469,7 +470,7 @@ def shap_summary_plot(
         cbar.outline.set_edgecolor("#CBD5E1")
 
     subtitle = f" ({method})" if method else ""
-    fig.suptitle(f"Influência das variáveis na rede neural — SHAP{subtitle}", fontweight="bold", y=0.99)
+    fig.suptitle(f"Influência das variáveis na rede neural — SHAP{subtitle}", fontweight="bold")
     return fig, (ax_bar, ax_bee)
 
 

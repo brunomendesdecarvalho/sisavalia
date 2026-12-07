@@ -32,6 +32,10 @@ def pump(app: QApplication, steps: int = 12) -> None:
 
 def grab(widget: QWidget, filename: str, app: QApplication) -> Path:
     pump(app)
+    canvas = getattr(widget, "_canvas", None)
+    if canvas is not None:
+        canvas.draw()
+        pump(app, 4)
     target = TELAS / filename
     ok = widget.grab().save(str(target), "PNG")
     assert ok and target.stat().st_size > 1000, f"Falha ao salvar {target}"
