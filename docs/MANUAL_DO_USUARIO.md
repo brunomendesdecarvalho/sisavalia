@@ -15,9 +15,11 @@ Na tela inicial há quatro caminhos:
 - **Abrir projeto**: continua um trabalho salvo em `.sisproj`.
 - **Abrir exemplo**: carrega os 20 apartamentos fictícios.
 
-A barra superior fica sempre visível. Ela tem **Novo**, **Abrir Planilha**, **Salvar Projeto**, **Abrir Projeto**, **Recentes**, **Exportar Relatório**, **Exportar Planilha**, o seletor de **Tamanho da fonte** (Pequena, Normal, Grande, Muito Grande) e **Ajuda Rápida**.
+A barra superior fica sempre visível. Ela tem **Novo**, **Abrir Planilha**, **Salvar Projeto**, **Abrir Projeto**, **Recentes**, **Exportar Relatório**, **Exportar Planilha**, os botões de um clique **A−** e **A+** junto ao seletor de **Letra** (Pequena, Normal, Grande, Muito Grande) e **Ajuda Rápida**.
 
-A barra de status, embaixo, mostra quantos imóveis estão na conta, quantos estão desligados e se o modelo está calculado.
+Na parte de baixo da área de trabalho há dois botões grandes de navegação (**← Etapa anterior** e **Próxima etapa →**). Eles permitem avançar e voltar por todas as telas com um clique só, usando apenas o mouse e um dedo.
+
+A barra de status, no rodapé, mostra quantos imóveis estão na conta, quantos estão desligados e se o modelo está calculado.
 
 ### Metadados do trabalho
 
@@ -45,7 +47,7 @@ A primeira coluna da tabela é **Ativo**. Desmarque um imóvel para tirá-lo de 
 
 ### Editar e organizar
 
-- Clique duas vezes numa célula para corrigir o valor.
+- Clique numa célula selecionada (ou clique duas vezes) para corrigir o valor — não é obrigatório fazer duplo clique rápido.
 - **Incluir linha** / **Excluir linha**.
 - **Incluir coluna**, **Renomear coluna**, **Excluir coluna**.
 - Clique no título de uma coluna para ordenar. A linha selecionada é preservada.
@@ -263,7 +265,19 @@ O programa procura plugins na pasta `plugins` da instalação, na pasta de plugi
 - **Tratamento por fatores**: homogeneização por fatores manuais, saneamento de discrepantes, coeficiente de variação e enquadramento nas Tabelas 3, 4 e 5.
 - **Método evolutivo e CUB**: área equivalente, custo de reprodução, depreciação Ross-Heidecke simplificada, custo de reedição e valor evolutivo.
 - **Procedimentos específicos**: liquidação forçada por VPL, desapropriação parcial antes/depois e aluguel por remuneração do capital.
-- **Rede neural (MLP)**: treina uma rede de múltiplas camadas com camadas ocultas, ativação, solver, alpha, taxa de aprendizado, agenda, épocas, parada antecipada, validação, teste, padronização e semente configuráveis. Mostra R², MAE, RMSE, MAPE, comparação com a regressão linear, curva de perda e gráfico observado × previsto. É apoio exploratório; não gera grau da NBR.
+- **Rede neural (MLP)**: treina uma rede de múltiplas camadas com camadas ocultas, ativação, solver, alpha, taxa de aprendizado, agenda, épocas, parada antecipada, validação, teste, padronização e semente configuráveis. Mostra R², MAE, RMSE, MAPE, comparação com a regressão linear, **gráfico SHAP de influência das variáveis**, curva de perda e gráfico observado × previsto. É apoio exploratório; não gera grau da NBR.
+
+### Como ler o gráfico SHAP da Rede Neural
+
+O **SHAP** (*SHapley Additive exPlanations*) explica **quanto cada variável pesou** para formar o valor previsto pela rede neural em cada imóvel. Ele aparece logo depois do treinamento em dois painéis lado a lado:
+
+1. **Painel esquerdo — Importância média (`|SHAP|`)**: mostra as variáveis ordenadas da mais influente (no topo) para a menos influente (embaixo). Quanto maior a barra, maior o peso médio daquela característica na previsão do valor.
+2. **Painel direito — Direção do impacto**: cada ponto representa um imóvel da amostra.
+   - A linha vertical tracejada no **0** indica ausência de efeito.
+   - Pontos à **direita do 0** empurraram o valor previsto **para cima**; pontos à **esquerda do 0** empurraram **para baixo**.
+   - A cor mostra o valor da variável naquele imóvel: **azul** significa valor baixo (ex.: imóvel menor ou mais antigo) e **vermelho** significa valor alto (ex.: imóvel maior ou padrão alto).
+
+Exemplo prático: se **Área** tem pontos vermelhos à direita do zero e azuis à esquerda, a rede aprendeu que imóveis maiores tendem a valer mais. Se o sentido ficar contrário ao esperado pelo mercado, revise os dados, a padronização ou a configuração da rede. O gráfico pode ser copiado (**Copiar Imagem**) ou salvo em PNG (**Salvar Imagem**).
 
 Cada plugin tem botão para copiar ou salvar o resultado. Se um plugin falhar, o programa mostra uma mensagem simples e guarda o detalhe em `erros.log`.
 
@@ -347,14 +361,23 @@ Antes de exportar, clique em **Dados do trabalho** e preencha:
 
 O relatório mostra esses campos, a equação na forma original de Y, a descrição/critério das variáveis, o gráfico Observados × Estimados, a tabela de elasticidades e o bloco de assinatura.
 
-## 10. Teclado e ajuda
+## 10. Uso fácil com o mouse, teclado e ajuda
+
+O SisAvalia foi pensado para ser usado **apenas com o mouse e um dedo**, sem precisar decorar atalhos:
+
+- **Cartões grandes na tela inicial**: clique em qualquer parte do cartão para abrir o trabalho.
+- **Aumentar ou diminuir a letra em 1 clique**: use os botões **A−** e **A+** no topo (ou o seletor Pequena 11 pt, Normal 12 pt, Grande 14 pt, Muito Grande 16 pt). A escolha fica guardada.
+- **Avançar e voltar sem procurar abas**: use os botões grandes **← Etapa anterior** e **Próxima etapa →** na parte de baixo da tela.
+- **Alvos grandes e barras largas**: botões (mínimo 44 px), caixas de seleção e barras de rolagem são largos para facilitar o clique e o arrasto.
+- **Sem duplo clique obrigatório**: na tabela da aba 1, clicar numa célula já selecionada abre a edição diretamente.
+
+Se preferir usar o teclado:
 
 - Use **Tab** para andar entre os campos.
 - **Enter** confirma o botão principal dos diálogos.
 - **Espaço** marca/desmarca caixas e aciona botões focados.
-- **F1** abre a Ajuda Rápida, com o passo a passo e um **Glossário de medições** (R², R² ajustado, IC, IP, arbítrio, VIF, Cook, Mahalanobis e outros termos).
+- **F1** abre a Ajuda Rápida, com o passo a passo e um **Glossário de medições** (R², R² ajustado, IC, IP, arbítrio, VIF, Cook, Mahalanobis, SHAP e outros termos).
 - **Ctrl+N**, **Ctrl+O** e **Ctrl+S** criam, abrem e salvam.
-- O seletor **Tamanho da fonte** no topo tem Pequena (10 pt, padrão), Normal (12 pt), Grande (14 pt) e Muito Grande (16 pt). A escolha fica guardada.
 - Passe o mouse sobre termos técnicos para ver explicações em linguagem simples.
 - Em **Ajuda Rápida → Tabelas NBR 14653-2**, consulte as Tabelas 1, 2, 3, 4, 5, 6, 7, 10 e 11 com os critérios, graus e pontos. As tabelas podem ser copiadas.
 

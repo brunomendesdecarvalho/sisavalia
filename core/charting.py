@@ -23,7 +23,7 @@ YELLOW = "#D97706"
 RED = "#DC2626"
 GRAY = "#64748B"
 LIGHT = "#F8FAFC"
-SERIES = ["#2563EB", "#16A34A", "#D97706", "#DC2626", "#7C3AED", "#0891B2", "#DB2777", "#4B5563"]
+SERIES = ["#1D4ED8", "#16A34A", "#D97706", "#DC2626", "#0F766E", "#0891B2", "#B45309", "#475569"]
 
 _current_font_pt = 12
 
@@ -382,6 +382,95 @@ def simulation_hist(values: Sequence[float], *, distribution: str) -> tuple[Figu
          ylabel="Quantidade", x_values=arr, grid_axis="y")
     fig.tight_layout()
     return fig, ax
+
+
+def shap_summary_plot(
+    shap_values: Sequence[Sequence[float]],
+    feature_values: Sequence[Sequence[float]],
+    feature_names: Sequence[str],
+    *,
+    y_name: str = "Y",
+    method: str = "",
+) -> tuple[Figure, Any]:
+    """Gráfico SHAP em dois painéis: importância média e direção do impacto."""
+    from matplotlib.colors import LinearSegmentedColormap
+
+    sv = np.asarray(shap_values, dtype=float)
+    fv = np.asarray(feature_values, dtype=float)
+    names = [str(n) for n in feature_names]
+    k = len(names)
+    height = max(4.4, 0.72 * k + 1.8)
+    fig, (ax_bar, ax_bee) = plt.subplots(
+        1, 2, figsize=(9.4, height), dpi=100,
+        gridspec_kw={"width_ratios": [1.0, 1.45]},
+        sharey=True,
+    )
+    fig.patch.set_facecolor(BG)
+    ax_bar.set_facecolor(BG)
+    ax_bee.set_facecolor(BG)
+
+    mean_abs = np.mean(np.abs(sv), axis=0)
+    order = np.argsort(mean_abs)  # menor embaixo, maior no topo
+    y_pos = np.arange(k)
+    ordered_names = [names[i] for i in order]
+    ordered_mean = mean_abs[order]
+
+    # Painel esquerdo: importância média absoluta
+    bars = ax_bar.barh(y_pos, ordered_mean, height=0.58, color=PRIMARY_DARK, alpha=0.88, zorder=3)
+    max_bar = float(np.max(ordered_mean)) if len(ordered_mean) else 1.0
+    pad = max_bar * 0.28 if max_bar > 0 else 1.0
+    ax_bar.set_xlim(0, max_bar + pad)
+    for bar, val in zip(bars, ordered_mean):
+        ax_bar.text(
+            float(val) + max_bar * 0.03,
+            bar.get_y() + bar.get_height() / 2.0,
+            format_number(float(val), 2),
+            va="center", ha="left", color="#0F172A",
+            fontsize=max(9, _current_font_pt - 1), fontweight="bold",
+        )
+    ax_bar.set_yticks(y_pos)
+    ax_bar.set_yticklabels(ordered_names, fontweight="bold")
+    tidy(ax_bar, title="Importância média", xlabel="Impacto médio (|SHAP|)",
+         ylabel="", x_values=ordered_mean, y_values=None, grid_axis="x")
+
+    # Painel direito: direção do impacto (beeswarm simplificado)
+    cmap = LinearSegmentedColormap.from_list("sisavalia_shap", ["#1D4ED8", "#94A3B8", "#DC2626"])
+    rng = np.random.default_rng(0)
+    ax_bee.axvline(0.0, color=GRAY, linestyle="--", linewidth=1.3, zorder=2)
+    last_scatter = None
+    for row_idx, feat_idx in enumerate(order):
+        col_shap = sv[:, feat_idx]
+        col_feat = fv[:, feat_idx]
+        fmin, fmax = float(np.nanmin(col_feat)), float(np.nanmax(col_feat))
+        if fmax > fmin:
+            norm = (col_feat - fmin) / (fmax - fmin)
+        else:
+            norm = np.full_like(col_feat, 0.5)
+        jitter = rng.uniform(-0.18, 0.18, size=len(col_shap))
+        last_scatter = ax_bee.scatter(
+            col_shap, np.full_like(col_shap, float(row_idx)) + jitter,
+            c=norm, cmap=cmap, vmin=0.0, vmax=1.0,
+            s=48, alpha=0.88, edgecolor="white", linewidth=0.6, zorder=3,
+        )
+    tidy(
+        ax_bee,
+        title=f"Direção do impacto em {y_name}",
+        xlabel="← reduz a estimativa   |   aumenta a estimativa →",
+        ylabel="",
+        x_values=sv.ravel(),
+        y_values=None,
+        grid_axis="x",
+    )
+    if last_scatter is not None:
+        cbar = fig.colorbar(last_scatter, ax=ax_bee, pad=0.03, fraction=0.045)
+        cbar.set_ticks([0.0, 1.0])
+        cbar.set_ticklabels(["Baixo", "Alto"])
+        cbar.set_label("Valor da variável", fontsize=max(9, _current_font_pt - 1))
+        cbar.outline.set_edgecolor("#CBD5E1")
+
+    subtitle = f" ({method})" if method else ""
+    fig.suptitle(f"Influência das variáveis na rede neural — SHAP{subtitle}", fontweight="bold", y=0.99)
+    return fig, (ax_bar, ax_bee)
 
 
 def figure_to_bytes(fig: Figure, dpi: int = 220) -> bytes:

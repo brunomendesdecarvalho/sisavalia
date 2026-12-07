@@ -12,20 +12,20 @@ from core.charting import configure_matplotlib
 
 THEME_MODES = {
     "Pequena": {
-        "font_pt": 10, "title_pt": 18, "subtitle_pt": 13, "kpi_pt": 20,
-        "btn_min": 38, "input_min": 34, "table_row": 32, "icon": 20,
+        "font_pt": 11, "title_pt": 19, "subtitle_pt": 14, "kpi_pt": 21,
+        "btn_min": 44, "input_min": 40, "table_row": 38, "icon": 22,
     },
     "Normal": {
         "font_pt": 12, "title_pt": 22, "subtitle_pt": 15, "kpi_pt": 24,
-        "btn_min": 46, "input_min": 42, "table_row": 38, "icon": 24,
+        "btn_min": 48, "input_min": 44, "table_row": 42, "icon": 24,
     },
     "Grande": {
         "font_pt": 14, "title_pt": 25, "subtitle_pt": 18, "kpi_pt": 28,
-        "btn_min": 54, "input_min": 50, "table_row": 44, "icon": 28,
+        "btn_min": 54, "input_min": 50, "table_row": 46, "icon": 28,
     },
     "Muito Grande": {
         "font_pt": 16, "title_pt": 28, "subtitle_pt": 20, "kpi_pt": 32,
-        "btn_min": 62, "input_min": 58, "table_row": 50, "icon": 32,
+        "btn_min": 62, "input_min": 58, "table_row": 52, "icon": 32,
     },
 }
 

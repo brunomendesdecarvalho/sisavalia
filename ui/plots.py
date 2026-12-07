@@ -230,8 +230,12 @@ class PlotCard(Card):
         self._canvas = canvas
         self._canvas_layout.addWidget(canvas)
         toolbar = NavigationToolbar2QT(canvas, self)
-        toolbar.setIconSize(QSize(20, 20))
-        toolbar.setStyleSheet("QToolBar { border: none; background: #FFFFFF; padding: 2px; } QToolButton { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 5px; padding: 2px; }")
+        toolbar.setIconSize(QSize(24, 24))
+        toolbar.setStyleSheet(
+            "QToolBar { border: none; background: #FFFFFF; padding: 4px; spacing: 6px; } "
+            "QToolButton { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 6px; min-height: 36px; min-width: 36px; }"
+            "QToolButton:hover { background: #EFF6FF; border-color: #1D4ED8; }"
+        )
         self._toolbar = toolbar
         self._localize_toolbar(toolbar)
         if hasattr(toolbar, "locLabel"):

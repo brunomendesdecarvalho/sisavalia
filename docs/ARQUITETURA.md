@@ -70,9 +70,13 @@ O número de especificações é o produto de (1 + transformações válidas) po
 
 `.sisproj` é um ZIP com `project.json` em UTF-8. O JSON tem dados, ativos, metadados, configuração, avaliandos, NBR manual, última equação e sugestões. O autosave usa o mesmo formato em `backups/trabalho_autosave.sisproj` a cada 5 minutos. O arquivo é removido no fechamento normal; se permanecer, é oferecido na próxima abertura.
 
-### Tema, ícones e seleção de arquivos
+### Tema, ícones, ergonomia e seleção de arquivos
 
-A aplicação usa a paleta clara fixa (`light_palette`) e o estilo Fusion. Isso evita que o tema escuro do sistema forneça ícones brancos para cartões brancos. Os ícones dos botões são desenhados pelo próprio SisAvalia em `ui/widgets.py`, com cor explícita. O seletor de arquivos é não nativo (`ui/file_dialogs.py`) e usa o mesmo tema, garantindo seleção azul com texto escuro.
+A aplicação usa a paleta clara fixa (`light_palette`) e o estilo Fusion, com alvos clicáveis mínimos de 44 px, barras de rolagem largas (18 px), botões de um clique `A−`/`A+` no topo e navegação passo a passo no rodapé (`StepBar`) para facilitar o uso só com o mouse e um dedo. Isso evita que o tema escuro do sistema forneça ícones brancos para cartões brancos. Os ícones dos botões são desenhados pelo próprio SisAvalia em `ui/widgets.py`, com cor explícita. O seletor de arquivos é não nativo (`ui/file_dialogs.py`) e usa o mesmo tema, garantindo seleção azul com texto escuro.
+
+### Plugin de Rede Neural e explicabilidade SHAP
+
+`plugins/_neural.py` usa `scikit-learn` (`MLPRegressor`) e calcula valores SHAP na escala original de Y sem dependências extras (`compute_shap_values`): enumeração exata de Shapley ($2^k$ coalizões) para até 8 variáveis e permutação antitética determinística (64 permutações) acima de 8 variáveis. A visualização em dois painéis (importância média `|SHAP|` + direção do impacto) fica em `core/charting.py` (`shap_summary_plot`) e é exibida em `plugins/rede_neural.py`.
 
 ### Empacotamento
 

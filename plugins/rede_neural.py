@@ -30,7 +30,7 @@ class RedeNeural(BasePlugin):
     name = "Rede neural (MLP)"
     description = (
         "Treina uma rede neural de múltiplas camadas para apoiar a análise da amostra, "
-        "com camadas, ativação, solver, regularização, épocas e validação configuráveis. "
+        "com gráfico SHAP de influência das variáveis e parâmetros configuráveis. "
         "Não é método de enquadramento da NBR 14653-2."
     )
 
@@ -94,8 +94,8 @@ class NeuralDialog(QDialog):
         scroll.setWidgetResizable(True)
         inner = QWidget()
         root = QVBoxLayout(inner)
-        root.setContentsMargins(10, 8, 10, 8)
-        root.setSpacing(8)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(14)
         data_box = QFormLayout()
         self.y_combo = QComboBox()
         self.y_combo.currentTextChanged.connect(self._refresh_x)
@@ -212,7 +212,8 @@ class NeuralDialog(QDialog):
             "• Épocas: número de passagens; a parada antecipada evita continuar sem ganho.\n"
             "• Teste: parte dos imóveis fica fora do treino; o R² de teste é a medida mais honesta de generalização.\n"
             "• Padronização: necessária quando as variáveis têm escalas muito diferentes.\n"
-            "• Semente: repete a mesma divisão e inicialização para comparar configurações."
+            "• Semente: repete a mesma divisão e inicialização para comparar configurações.\n"
+            "• Gráfico SHAP: mostra quanto cada variável pesa na previsão (à esquerda) e se valores altos da variável empurram a estimativa para cima ou para baixo (à direita)."
         )
         explanation.setAccessibleName("Explicação das configurações da rede neural")
         root.addWidget(explanation)
@@ -234,11 +235,21 @@ class NeuralDialog(QDialog):
         root.addWidget(self.progress)
         self.result_text = QPlainTextEdit()
         self.result_text.setReadOnly(True)
-        self.result_text.setMinimumHeight(190)
-        self.result_text.setPlaceholderText("Os indicadores da rede aparecem aqui depois do treinamento.")
+        self.result_text.setMinimumHeight(210)
+        self.result_text.setPlaceholderText("Os indicadores da rede e a influência das variáveis (SHAP) aparecem aqui depois do treinamento.")
         root.addWidget(self.result_text)
+        shap_hint = QLabel(
+            "Como ler o gráfico SHAP: à esquerda está o peso médio de cada variável na previsão. "
+            "À direita, cada ponto é um imóvel — à direita do zero aumenta a estimativa; à esquerda reduz. "
+            "Pontos azuis indicam valor baixo da variável; vermelhos indicam valor alto."
+        )
+        shap_hint.setObjectName("Hint")
+        shap_hint.setWordWrap(True)
+        root.addWidget(shap_hint)
+        self.shap_plot = PlotCard("Influência das variáveis (SHAP)", minimum_height=500)
         self.loss_plot = PlotCard("Curva de perda do treinamento", minimum_height=430)
         self.fit_plot = PlotCard("Teste: observado × previsto pela rede", minimum_height=430)
+        root.addWidget(self.shap_plot)
         root.addWidget(self.loss_plot)
         root.addWidget(self.fit_plot)
         scroll.setWidget(inner)
@@ -377,6 +388,19 @@ class NeuralDialog(QDialog):
             f"Épocas efetivas: {result.training_iterations}",
             "",
         ]
+        if result.feature_names and result.shap_mean_abs:
+            ranked = sorted(
+                zip(result.feature_names, result.shap_mean_abs),
+                key=lambda item: item[1],
+                reverse=True,
+            )
+            lines.append(
+                f"Influência média das variáveis — SHAP ({result.shap_method or 'SHAP'}, "
+                f"valor base = {format_number(result.shap_base_value, 2)}):"
+            )
+            for name, imp in ranked:
+                lines.append(f"• {name}: impacto médio |SHAP| = {format_number(imp, 2)}")
+            lines.append("")
         if result.warnings:
             lines.append("Atenção:")
             lines.extend("• " + w for w in result.warnings)
@@ -388,6 +412,7 @@ class NeuralDialog(QDialog):
         self.result_text.setPlainText("\n".join(lines))
         self.result_text_data = "\n".join(lines)
         self.result_data = {"metrics": result, "text": self.result_text_data}
+        self._plot_shap(result)
         self._plot_loss(result)
         self._plot_fit(result)
 
@@ -401,6 +426,19 @@ class NeuralDialog(QDialog):
         if self.worker is not None:
             self.worker.deleteLater()
             self.worker = None
+
+    def _plot_shap(self, result: NeuralResult) -> None:
+        if not result.shap_values or not result.feature_names:
+            self.shap_plot.clear_plot("Não foi possível calcular os valores SHAP para esta rede.")
+            return
+        fig, _ = charting.shap_summary_plot(
+            result.shap_values,
+            result.shap_feature_values,
+            result.feature_names,
+            y_name=self.y_combo.currentText() or "Y",
+            method=result.shap_method,
+        )
+        self.shap_plot.set_figure(fig)
 
     def _plot_loss(self, result: NeuralResult) -> None:
         if not result.loss_curve:

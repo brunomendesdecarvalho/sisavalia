@@ -39,14 +39,14 @@ class PluginsTab(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         inner = QWidget()
         root = QVBoxLayout(inner)
-        root.setContentsMargins(14, 12, 14, 12)
-        root.setSpacing(10)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(14)
         title = QLabel("7. Plugins")
         title.setObjectName("PageTitle")
         root.addWidget(title)
         subtitle = QLabel(
-            "Plugins são complementos opcionais. O plugin de exemplo mostra um resumo estatístico da amostra. "
-            "Os plugins ficam na pasta plugins do programa."
+            "Plugins são ferramentas extras opcionais (como Rede Neural com SHAP, Tratamento por Fatores e CUB). "
+            "Clique em um plugin na lista e depois em Executar plugin."
         )
         subtitle.setObjectName("Hint")
         subtitle.setWordWrap(True)
@@ -183,7 +183,8 @@ class PluginsTab(QWidget):
         self.table.setColumnWidth(1, 420)
         if self.plugins:
             self.alert.setVisible(False)
-            self.run_button.setEnabled(False)
+            self.table.selectRow(0)
+            self.run_button.setEnabled(True)
             self.copy_button.setEnabled(True)
         else:
             self.alert.setText(

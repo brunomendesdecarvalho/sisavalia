@@ -25,8 +25,11 @@ da estimativa.</li>
 <li><b>Exportar.</b> Use <i>Exportar Relatório</i> para PDF ou DOCX. Use <i>Exportar Planilha</i> para
 levar os dados, resíduos e avaliandos para o software de planilhas de sua preferência.</li>
 </ol>
-<h3>Dicas para facilitar</h3>
+<h3>Dicas para facilitar (uso só com o mouse)</h3>
 <ul>
+<li>Use os botões <b>A−</b> e <b>A+</b> no topo para ajustar o tamanho da letra em um clique.</li>
+<li>Use os botões grandes <b>← Etapa anterior</b> e <b>Próxima etapa →</b> embaixo da tela para avançar passo a passo.</li>
+<li>Na tabela da aba 1, clique numa célula já selecionada (ou duas vezes) para corrigir o valor.</li>
 <li>Passe o mouse sobre os termos: quase todos têm uma explicação curta.</li>
 <li>Use Tab para andar entre os campos e Enter ou Espaço para acionar botões.</li>
 <li>A aba 4 mostra se algum imóvel está puxando o resultado. Você pode desligá-lo com confirmação.</li>
@@ -57,6 +60,7 @@ ao abrir você poderá recuperar o trabalho.</li>
 <tr><td><b>Elasticidade</b></td><td>Variação percentual de Y para 1% de variação em X, com os demais fatores parados.</td><td>Elasticidade 0,8: 1% mais área tende a aumentar o valor em 0,8%.</td></tr>
 <tr><td><b>Extrapolação</b></td><td>Uso de valor fora da faixa observada na amostra. A NBR restringe, sobretudo em variável qualitativa.</td><td>Padrão 4 quando a amostra só tem 1 a 3 é extrapolação vedada.</td></tr>
 <tr><td><b>Resíduo padronizado</b></td><td>Erro dividido pelo desvio padrão; facilita comparar imóveis de escalas diferentes.</td><td>Fora de ±2, o ponto merece justificativa no laudo.</td></tr>
+<tr><td><b>SHAP (Rede Neural)</b></td><td>Mostra quanto cada variável pesou na previsão da rede neural e em que direção (para cima ou para baixo). Pontos azuis = valor baixo da variável; vermelhos = valor alto.</td><td>No plugin Rede Neural, barras maiores indicam variáveis mais influentes; pontos vermelhos à direita mostram que aumentar a variável eleva o valor previsto.</td></tr>
 </table>
 <h3>Sobre os números</h3>
 <p>Todos os números aparecem no padrão brasileiro, com vírgula decimal e ponto de milhar.

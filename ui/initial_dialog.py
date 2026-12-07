@@ -17,10 +17,11 @@ class ChoiceCard(QFrame):
     def __init__(self, title: str, description: str, icon: str, primary: bool = False,
                  parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        self.setObjectName("SubCard")
+        self.setObjectName("ChoiceCard")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(7)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
         self.button = button(title, icon, primary=primary)
         self.button.setSizePolicy(self.button.sizePolicy().horizontalPolicy(),
                                   self.button.sizePolicy().verticalPolicy())
@@ -30,6 +31,13 @@ class ChoiceCard(QFrame):
         self.description.setWordWrap(True)
         layout.addWidget(self.button)
         layout.addWidget(self.description)
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.button.click()
+            event.accept()
+            return
+        super().mousePressEvent(event)
 
 
 class InitialPage(QWidget):
@@ -47,30 +55,37 @@ class InitialPage(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         inner = QWidget()
-        layout = QVBoxLayout(inner)
+        center_row = QHBoxLayout(inner)
+        center_row.setContentsMargins(16, 16, 16, 16)
+        content = QWidget()
+        content.setMaximumWidth(920)
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(16)
+        layout.setSpacing(18)
+        center_row.addStretch(1)
+        center_row.addWidget(content, 1)
+        center_row.addStretch(1)
         header = QLabel("SisAvalia")
         header.setObjectName("Title")
         header.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle = QLabel(
-            "Análise estatística, regressão e avaliação de imóveis em linguagem simples."
+            "Avaliação de imóveis e análise estatística em linguagem simples."
         )
         subtitle.setObjectName("Subtitle")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle.setWordWrap(True)
         layout.addWidget(header)
         layout.addWidget(subtitle)
-        intro = QLabel("Comece por uma das opções abaixo. Você pode Trocar de arquivo quando quiser.")
+        intro = QLabel("Escolha uma das opções abaixo com um clique. Você pode trocar de arquivo quando quiser.")
         intro.setAlignment(Qt.AlignmentFlag.AlignCenter)
         intro.setWordWrap(True)
         layout.addWidget(intro)
         grid = QGridLayout()
-        grid.setSpacing(12)
-        self.new_card = ChoiceCard("Novo", "Começa um trabalho vazio, com os seus dados.", "new", primary=True)
-        self.open_sheet_card = ChoiceCard("Abrir planilha", "Abre um arquivo .xlsx, .xls ou .csv.", "spreadsheet")
+        grid.setSpacing(16)
+        self.new_card = ChoiceCard("Novo trabalho", "Começa uma tabela vazia para os seus dados.", "new", primary=True)
+        self.open_sheet_card = ChoiceCard("Abrir planilha", "Importa um arquivo .xlsx, .xls ou .csv.", "spreadsheet")
         self.open_project_card = ChoiceCard("Abrir projeto", "Continua um trabalho salvo em .sisproj.", "open")
-        self.example_card = ChoiceCard("Abrir exemplo", "Amostra fictícia para aprender, com 20 apartamentos.", "chart")
+        self.example_card = ChoiceCard("Abrir exemplo", "Amostra fictícia com 20 apartamentos para aprender.", "chart")
         self.new_card.button.clicked.connect(self.new_requested)
         self.open_sheet_card.button.clicked.connect(self.open_spreadsheet_requested)
         self.open_project_card.button.clicked.connect(self.open_project_requested)

@@ -137,9 +137,11 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.initial_page)
         self.stack.addWidget(self.workspace)
         root.addWidget(self.stack, 1)
+        root.addWidget(self._build_stepbar())
         self.setCentralWidget(central)
         self._connect_tabs()
         self.workspace.currentChanged.connect(self._tab_changed)
+        self.stack.currentChanged.connect(self._update_step_bar)
         self.workspace.setCurrentIndex(0)
         bar = self.statusBar()
         self.count_label = QLabel("Imóveis na conta: 0    Desligados: 0")
@@ -151,6 +153,7 @@ class MainWindow(QMainWindow):
         bar.addPermanentWidget(self.model_label)
         bar.setSizeGripEnabled(True)
         self.stack.setCurrentWidget(self.initial_page)
+        self._update_step_bar()
 
     def _build_topbar(self, theme: str) -> QWidget:
         top = QWidget()
@@ -201,15 +204,23 @@ class MainWindow(QMainWindow):
         row2.addWidget(self.report_button)
         row2.addWidget(self.export_button)
         row2.addSpacing(12)
-        font_label = QLabel("Tamanho da fonte:")
+        font_label = QLabel("Letra:")
         row2.addWidget(font_label)
+        self.font_down_button = button("A−", "down", tooltip="Diminui o tamanho da letra em um clique.")
+        self.font_down_button.setAccessibleName("Diminuir tamanho da letra")
+        self.font_down_button.clicked.connect(lambda: self._step_theme(-1))
         self.font_combo = QComboBox()
         self.font_combo.addItems(["Pequena", "Normal", "Grande", "Muito Grande"])
         self.font_combo.setCurrentText(theme)
-        self.font_combo.setMinimumWidth(150)
+        self.font_combo.setMinimumWidth(145)
         self.font_combo.setToolTip("Aumenta a letra de todas as telas. A escolha fica guardada.")
         self.font_combo.currentTextChanged.connect(self.change_theme)
+        self.font_up_button = button("A+", "up", tooltip="Aumenta o tamanho da letra em um clique.")
+        self.font_up_button.setAccessibleName("Aumentar tamanho da letra")
+        self.font_up_button.clicked.connect(lambda: self._step_theme(1))
+        row2.addWidget(self.font_down_button)
         row2.addWidget(self.font_combo)
+        row2.addWidget(self.font_up_button)
         row2.addSpacing(12)
         self.help_button = button("Ajuda Rápida", "help", tooltip="Abre o passo a passo Importar → Explorar → Modelar → Avaliar → Exportar.")
         self.help_button.clicked.connect(self.show_help)
@@ -217,6 +228,66 @@ class MainWindow(QMainWindow):
         row2.addStretch(1)
         layout.addLayout(row2)
         return top
+
+    def _build_stepbar(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("StepBar")
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(12)
+        self.prev_step_button = button("← Passo anterior", "undo",
+                                       tooltip="Volta para a etapa anterior com um clique.")
+        self.prev_step_button.clicked.connect(lambda: self._step_tab(-1))
+        self.step_position_label = QLabel("")
+        self.step_position_label.setObjectName("Hint")
+        self.step_position_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.next_step_button = button("Próximo passo →", "play", primary=True,
+                                       tooltip="Avança para a próxima etapa com um clique.")
+        self.next_step_button.clicked.connect(lambda: self._step_tab(1))
+        layout.addWidget(self.prev_step_button)
+        layout.addWidget(self.step_position_label, 1)
+        layout.addWidget(self.next_step_button)
+        self.step_bar = bar
+        return bar
+
+    def _step_tab(self, delta: int) -> None:
+        target = self.workspace.currentIndex() + delta
+        if 0 <= target < self.workspace.count():
+            self.workspace.setCurrentIndex(target)
+
+    def _update_step_bar(self) -> None:
+        if not hasattr(self, "step_bar"):
+            return
+        in_workspace = self.stack.currentWidget() is self.workspace
+        self.step_bar.setVisible(in_workspace)
+        if not in_workspace:
+            return
+        idx = self.workspace.currentIndex()
+        total = self.workspace.count()
+        current_name = self.workspace.tabText(idx).replace("&&", "&")
+        self.step_position_label.setText(f"Etapa {idx + 1} de {total}: {current_name}")
+        if idx > 0:
+            prev_name = self.workspace.tabText(idx - 1).replace("&&", "&")
+            self.prev_step_button.setText(f"← {prev_name}")
+            self.prev_step_button.setEnabled(True)
+        else:
+            self.prev_step_button.setText("← Início")
+            self.prev_step_button.setEnabled(False)
+        if idx < total - 1:
+            next_name = self.workspace.tabText(idx + 1).replace("&&", "&")
+            self.next_step_button.setText(f"{next_name} →")
+            self.next_step_button.setEnabled(True)
+        else:
+            self.next_step_button.setText("Última etapa")
+            self.next_step_button.setEnabled(False)
+
+    def _step_theme(self, delta: int) -> None:
+        modes = ["Pequena", "Normal", "Grande", "Muito Grande"]
+        current = self.font_combo.currentText()
+        idx = modes.index(current) if current in modes else 0
+        target = max(0, min(len(modes) - 1, idx + delta))
+        if target != idx:
+            self.change_theme(modes[target])
 
     def _connect_tabs(self) -> None:
         self.data_tab.data_changed.connect(self._on_data_changed)
@@ -310,6 +381,7 @@ class MainWindow(QMainWindow):
             self.regression_tab.set_evaluation(self.current_evaluation)
         elif widget is self.evaluation_tab:
             self.evaluation_tab.ensure_selection()
+        self._update_step_bar()
 
     # ------------------------------------------------------------- gerenciador
     def _install_manager(self, manager: DataManager, *, project_path: Optional[Path],

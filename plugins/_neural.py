@@ -59,6 +59,12 @@ class NeuralResult:
     test_labels: list[str]
     training_iterations: int
     warnings: list[str] = field(default_factory=list)
+    feature_names: list[str] = field(default_factory=list)
+    shap_values: list[list[float]] = field(default_factory=list)
+    shap_feature_values: list[list[float]] = field(default_factory=list)
+    shap_base_value: float = 0.0
+    shap_mean_abs: list[float] = field(default_factory=list)
+    shap_method: str = ""
 
 
 def parse_layers(text: str) -> tuple[int, ...]:
@@ -78,6 +84,83 @@ def _mape(observed: np.ndarray, predicted: np.ndarray) -> float:
     if not mask.any():
         return float("nan")
     return float(np.mean(np.abs((observed[mask] - predicted[mask]) / observed[mask])) * 100.0)
+
+
+def compute_shap_values(
+    model: MLPRegressor,
+    X_background: np.ndarray,
+    X_explain: np.ndarray,
+    *,
+    scaler_x: StandardScaler | None = None,
+    scaler_y: StandardScaler | None = None,
+    random_state: int = 42,
+) -> tuple[np.ndarray, np.ndarray, float, list[float], str]:
+    """Calcula valores SHAP na escala original de Y sem dependências extras.
+
+    Usa Shapley exato quando há até 8 variáveis (2^k coalizões) e permutação
+    antitética (Monte Carlo determinístico) acima disso.
+    """
+    rng = np.random.default_rng(random_state)
+    bg = np.asarray(X_background, dtype=float)
+    exp = np.asarray(X_explain, dtype=float)
+    if len(bg) > 40:
+        bg_idx = np.sort(rng.choice(len(bg), size=40, replace=False))
+        bg = bg[bg_idx]
+    if len(exp) > 80:
+        exp_idx = np.sort(rng.choice(len(exp), size=80, replace=False))
+        exp = exp[exp_idx]
+
+    n, k = exp.shape
+    m = len(bg)
+
+    def predict_original(matrix: np.ndarray) -> np.ndarray:
+        scaled = scaler_x.transform(matrix) if scaler_x is not None else matrix
+        pred = model.predict(scaled)
+        if scaler_y is not None:
+            pred = scaler_y.inverse_transform(pred.reshape(-1, 1)).ravel()
+        return np.asarray(pred, dtype=float)
+
+    base_value = float(np.mean(predict_original(bg)))
+    shap_mat = np.zeros((n, k), dtype=float)
+
+    if k <= 8:
+        method = "Shapley exato"
+        n_masks = 1 << k
+        values = np.empty((n_masks, n), dtype=float)
+        values[0] = base_value
+        for mask in range(1, n_masks):
+            batch = np.broadcast_to(bg[None, :, :], (n, m, k)).copy()
+            for j in range(k):
+                if mask & (1 << j):
+                    batch[:, :, j] = exp[:, j : j + 1]
+            values[mask] = predict_original(batch.reshape(n * m, k)).reshape(n, m).mean(axis=1)
+        fact = [math.factorial(i) for i in range(k + 1)]
+        denom = float(fact[k])
+        for j in range(k):
+            bit = 1 << j
+            for mask in range(n_masks):
+                if mask & bit:
+                    continue
+                s_size = mask.bit_count()
+                weight = (fact[s_size] * fact[k - s_size - 1]) / denom
+                shap_mat[:, j] += weight * (values[mask | bit] - values[mask])
+    else:
+        method = "SHAP por permutação"
+        n_pairs = 32
+        for _ in range(n_pairs):
+            perm = rng.permutation(k)
+            for order in (perm, perm[::-1]):
+                batch = np.broadcast_to(bg[None, :, :], (n, m, k)).copy()
+                prev = np.full(n, base_value, dtype=float)
+                for j in order:
+                    batch[:, :, j] = exp[:, j : j + 1]
+                    curr = predict_original(batch.reshape(n * m, k)).reshape(n, m).mean(axis=1)
+                    shap_mat[:, j] += curr - prev
+                    prev = curr
+        shap_mat /= float(2 * n_pairs)
+
+    mean_abs = [float(v) for v in np.mean(np.abs(shap_mat), axis=0)]
+    return shap_mat, exp, base_value, mean_abs, method
 
 
 def prepare_xy(frame: pd.DataFrame, y: str, x_columns: Sequence[str],
@@ -174,6 +257,9 @@ def train_neural(frame: pd.DataFrame, y: str, x_columns: Sequence[str],
         test_pred = scaler_y.inverse_transform(test_pred.reshape(-1, 1)).ravel()
     baseline = LinearRegression().fit(X_train, y_train)
     base_pred = baseline.predict(X_test)
+    shap_mat, shap_x, shap_base, shap_mean_abs, shap_method = compute_shap_values(
+        model, X_train, X, scaler_x=scaler_x, scaler_y=scaler_y, random_state=config.random_state,
+    )
     warnings: list[str] = []
     if len(y_test) < 5:
         warnings.append("O conjunto de teste tem menos de 5 imóveis; os indicadores são frágeis.")
@@ -202,4 +288,10 @@ def train_neural(frame: pd.DataFrame, y: str, x_columns: Sequence[str],
         test_labels=[str(v) for v in lab_test],
         training_iterations=int(model.n_iter_),
         warnings=warnings,
+        feature_names=[str(c) for c in x_columns],
+        shap_values=shap_mat.tolist(),
+        shap_feature_values=shap_x.tolist(),
+        shap_base_value=shap_base,
+        shap_mean_abs=shap_mean_abs,
+        shap_method=shap_method,
     )

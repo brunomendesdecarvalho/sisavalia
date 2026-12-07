@@ -63,8 +63,8 @@ class DataTab(QWidget):
         scroll.setAccessibleName("Conteúdo da aba Dados")
         inner = QWidget()
         root = QVBoxLayout(inner)
-        root.setContentsMargins(14, 12, 14, 12)
-        root.setSpacing(10)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(14)
         header = QHBoxLayout()
         title_box = QVBoxLayout()
         title = QLabel("1. Dados")
@@ -156,7 +156,8 @@ class DataTab(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.table.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked |
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.SelectedClicked |
+                                   QAbstractItemView.EditTrigger.DoubleClicked |
                                    QAbstractItemView.EditTrigger.EditKeyPressed |
                                    QAbstractItemView.EditTrigger.AnyKeyPressed)
         self.table.verticalHeader().setVisible(False)
@@ -170,7 +171,7 @@ class DataTab(QWidget):
         self.table.setMinimumHeight(360)
         table_card.add(self.table)
         self.table_hint = QLabel(
-            "Dica: desmarque Ativo para tirar o imóvel das contas. Clique duas vezes numa célula para corrigir."
+            "Dica: desmarque Ativo para tirar o imóvel das contas. Clique numa célula selecionada (ou duas vezes) para corrigir."
         )
         self.table_hint.setObjectName("Hint")
         self.table_hint.setWordWrap(True)
@@ -238,7 +239,7 @@ class DataTab(QWidget):
             self._validate()
             self.undo_button.setEnabled(self.manager.can_undo())
             self.table_hint.setText(
-                f"Clique duas vezes numa célula para corrigir. {self.manager.n_active} imóvel(is) ligado(s), "
+                f"Clique numa célula selecionada (ou duas vezes) para corrigir. {self.manager.n_active} imóvel(is) ligado(s), "
                 f"{self.manager.n_inactive} desligado(s)."
             )
         finally:
@@ -544,7 +545,7 @@ class DataTab(QWidget):
 
     def _update_active_labels(self) -> None:
         self.table_hint.setText(
-            f"Clique duas vezes numa célula para corrigir. {self.manager.n_active} imóvel(is) ligado(s), "
+            f"Clique numa célula selecionada (ou duas vezes) para corrigir. {self.manager.n_active} imóvel(is) ligado(s), "
             f"{self.manager.n_inactive} desligado(s)."
         )
 

@@ -64,7 +64,8 @@ Instalação mais detalhada, para casos de dúvida: [docs/INSTALACAO.md](docs/IN
 - Diagnosticar normalidade, heterocedasticidade, multicolinearidade, Durbin-Watson, resíduos, Cook e Mahalanobis.
 - Fazer K-médias, PCA e simulações estatísticas.
 - Exportar relatório completo ou resumo de 1 página em **PDF** ou **DOCX**, e planilha **XLSX**.
-- Usar plugins, com um plugin de exemplo funcional.
+- Usar plugins nativos, incluindo **Rede neural (MLP) com gráfico SHAP** de influência das variáveis, Tratamento por fatores, Método evolutivo/CUB e Procedimentos específicos.
+- Operar o aplicativo **só com o mouse e um dedo**: botões grandes (≥ 44 px), barras de rolagem largas, ajuste rápido de letra (`A−` / `A+`), edição com um clique na célula selecionada e barra de navegação passo a passo.
 
 ## Primeiro uso
 

@@ -480,6 +480,19 @@ def test_rede_neural_treina_com_semente_repetivel(example: DataManager):
     assert result.test_r2 == pytest.approx(second.test_r2)
     assert len(result.test_predicted) == result.n_test
     assert len(result.loss_curve) > 0
+    assert result.feature_names == ["Area_m2", "Padrao", "Idade_anos"]
+    assert len(result.shap_values) == result.n_total
+    assert all(len(row) == 3 for row in result.shap_values)
+    assert len(result.shap_mean_abs) == 3
+    assert all(v >= 0.0 for v in result.shap_mean_abs)
+    assert result.shap_method == "Shapley exato"
+    assert result.shap_mean_abs == pytest.approx(second.shap_mean_abs)
+    from core.charting import shap_summary_plot
+    fig, _axes = shap_summary_plot(
+        result.shap_values, result.shap_feature_values, result.feature_names,
+        y_name="Valor_unitario", method=result.shap_method,
+    )
+    assert fig is not None
 
 
 def test_tabelas_nbr_estao_disponiveis():

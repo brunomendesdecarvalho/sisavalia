@@ -33,6 +33,7 @@ TOOLTIPS: dict[str, str] = {
     "adotado": "Valor final escolhido por você. Ele precisa caber no intervalo de confiança e, se for diferente da estimativa, precisa de justificativa.",
     "resumo": "Relatório curto de cerca de uma página, com equação, estimativa, intervalo, valor adotado, graus e gráfico de aderência.",
     "nbr": "Norma brasileira de avaliação de imóveis. O programa faz uma conta simplificada de enquadramento, mas a decisão final é do avaliador.",
+    "shap": "Mede quanto cada variável contribuiu para o valor previsto pela rede neural. À direita do zero aumenta a estimativa; à esquerda reduz. Azul = valor baixo da variável; vermelho = valor alto.",
 }
 
 
