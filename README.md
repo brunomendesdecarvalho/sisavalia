@@ -128,7 +128,7 @@ Gerar um AppImage portátil (em ambiente com glibc ≤ 2.28, por exemplo Debian 
 ./packaging/build_appimage.sh
 ```
 
-O build Windows é feito pelo workflow `.github/workflows/build-windows.yml` (GitHub Actions, Python 3.12/PyInstaller) e gera `SisAvalia-1.3.1-windows-x64.zip`.
+O build Windows fica em `.github/workflows/build-windows.yml` (`SisAvalia-1.3.1-windows-x64.zip`), o build Linux AppImage em `.github/workflows/build-linux.yml` (`SisAvalia-1.3.1-x86_64.AppImage`, glibc 2.31) e o build macOS Apple Silicon em `.github/workflows/build-macos.yml` (`SisAvalia-1.3.1-macos-arm64.zip`). Os três rodam automaticamente ao publicar uma tag `v*` ou sob demanda em **Actions → Run workflow**.
 
 Os scripts usam PyInstaller `--windowed --onedir`; o `.deb` cria atalho no menu, ícone e associação de arquivos `.sisproj`; o AppImage gera um arquivo único executável. O AppImage pode baixar o `appimagetool` na primeira compilação.
 
