@@ -214,7 +214,7 @@ def compute_diagnostics(fit: FitResult) -> DiagnosticsResult:
             )
         pieces.append(
             "Revise variáveis que repetem a mesma informação (por exemplo, área e número de "
-            "banheiros/suítes), amplie a amostra ou consulte a aba 6 (PCA)."
+            "banheiros/suítes), amplie a amostra ou consulte a aba 5 (PCA)."
         )
         multi_text = " ".join(pieces)
     else:
@@ -249,7 +249,7 @@ def compute_diagnostics(fit: FitResult) -> DiagnosticsResult:
     for idx, position in enumerate(fit.used_positions):
         observed = float(fit.observed_original[idx])
         estimated = float(fit.fitted_original[idx])
-        residual = float(fit.residuals[idx])
+        residual = observed - estimated
         relative = abs(observed - estimated) / abs(observed) * 100.0 if abs(observed) > 0 else float("inf")
         standardized = float(fit.standardized_residuals[idx])
         studentized = float(fit.studentized_residuals[idx])

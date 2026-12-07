@@ -42,19 +42,6 @@ def _variable(name: str, transform: str) -> str:
     return base
 
 
-def _lhs(name: str, transform: str) -> str:
-    base = _latex_text(name)
-    if transform == "ln(x)":
-        return rf"\ln\left({base}\right)"
-    if transform == "1/x":
-        return rf"\frac{{1}}{{{base}}}"
-    if transform == "x²":
-        return rf"{base}^{{2}}"
-    if transform == "√x":
-        return rf"\sqrt{{{base}}}"
-    return base
-
-
 def equation_latex(fit: Any) -> str:
     """Equação estimada em LaTeX, com vírgula decimal brasileira."""
     terms: list[tuple[float, str]] = []
@@ -74,7 +61,7 @@ def equation_latex(fit: Any) -> str:
         else:
             parts.append((" - " if sign == "-" else " + ") + body)
     rhs = "".join(parts) or "0"
-    return f"{_lhs(fit.y_name, fit.y_transform)} = {rhs}"
+    return f"{_variable(fit.y_name, fit.y_transform)} = {rhs}"
 
 
 def equation_latex_original(fit: Any) -> str:

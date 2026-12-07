@@ -57,7 +57,7 @@ class ReportContext:
             raise ReportError("\n".join(blockers[:5]))
         if not self.evaluations:
             raise ReportError(
-                "Inclua pelo menos um imóvel avaliando na aba 4 para o relatório ter uma projeção."
+                "Inclua pelo menos um imóvel avaliando na aba 3 para o relatório ter uma projeção."
             )
 
 
@@ -87,13 +87,14 @@ def _percent(value: Any, decimals: int = 1) -> str:
 def _table_html(headers: Sequence[str], rows: Sequence[Sequence[Any]], *,
                 css_class: str = "data", aligns: Optional[Sequence[str]] = None,
                 widths: Optional[Sequence[str]] = None) -> str:
-    parts = [f'<table class="{css_class}" width="100%" border="1" cellspacing="0" cellpadding="4"><thead><tr>']
+    parts = [f'<table class="{css_class}" width="100%" cellspacing="0" cellpadding="0"><thead><tr>']
     for i, h in enumerate(headers):
         width_attr = f' width="{_h(widths[i])}"' if widths and i < len(widths) else ""
         parts.append(f"<th{width_attr}>{_h(h)}</th>")
     parts.append("</tr></thead><tbody>")
-    for row in rows:
-        parts.append("<tr>")
+    for idx, row in enumerate(rows):
+        row_cls = ' class="alt"' if idx % 2 == 1 else ""
+        parts.append(f"<tr{row_cls}>")
         for i, cell in enumerate(row):
             align = aligns[i] if aligns and i < len(aligns) else ""
             style = f' style="text-align:{align}"' if align else ""
@@ -272,16 +273,20 @@ def _summary_html(context: ReportContext, images: dict[str, bytes], *, image_wid
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     body {{ font-family: 'DejaVu Sans', sans-serif; font-size: {font_pt:.1f}pt; line-height: 1.5;
            color: #0f172a; text-align: justify; }}
-    h1 {{ font-size: 14pt; margin: 0 0 3mm 0; color: #1e3a8a; text-align: left; }}
-    h2 {{ font-size: 12pt; color: #1e3a8a; margin: 5mm 0 2mm 0; border-bottom: 1px solid #cbd5e1; text-align: left; }}
+    h1 {{ font-size: 14pt; margin: 0 0 2mm 0; padding-bottom: 1.5mm; color: #0f172a;
+          border-bottom: 2px solid #1e3a8a; text-align: left; }}
+    h2 {{ font-size: 11.5pt; color: #1e3a8a; margin: 5mm 0 2mm 0; padding-bottom: 1mm;
+          border-bottom: 1px solid #cbd5e1; text-align: left; }}
     p {{ margin: 0 0 5pt 0; text-indent: 1.25cm; }}
     p.subtitle, p.small, p.note, .chart, table, td, th {{ text-indent: 0; }}
-    .subtitle {{ color: #475569; font-size: 8pt; margin-top: 0; }}
-    table {{ border-collapse: collapse; width: 100%; margin: 2mm 0 3mm 0; border: 1px solid #475569; }}
-    th {{ background: #e2e8f0; text-align: left; padding: 2px 4px; font-size: 8pt; border: 1px solid #475569; }}
-    td {{ border: 1px solid #475569; padding: 2px 4px; font-size: 8pt; }}
-    .note {{ background: #fff7ed; border-left: 3px solid #f59e0b; padding: 2mm; font-size: 8.5pt; }}
-    .equation {{ background: #eff6ff; border: 1px solid #bfdbfe; padding: 2mm; font-size: 9pt; }}
+    .subtitle {{ color: #475569; font-size: 8.5pt; margin: 0 0 3mm 0; }}
+    table {{ border-collapse: collapse; width: 100%; margin: 2mm 0 3mm 0; border: 1px solid #cbd5e1; }}
+    th {{ background: #f1f5f9; color: #0f172a; text-align: left; padding: 4px 6px; font-size: 8pt;
+          font-weight: 700; border: 1px solid #cbd5e1; border-bottom: 1.5px solid #94a3b8; }}
+    td {{ border: 1px solid #e2e8f0; padding: 4px 6px; font-size: 8pt; }}
+    tr.alt td {{ background: #f8fafc; }}
+    .note {{ background: #f8fafc; border-left: 3px solid #64748b; padding: 2mm 3mm; font-size: 8.5pt; color: #334155; }}
+    .equation {{ background: #f8fafc; border: 1px solid #cbd5e1; padding: 2.5mm 3mm; font-size: 9pt; }}
     .chart {{ margin: 2mm 0; page-break-inside: avoid; }}
     .chart img {{ width: {image_width}px; }}
     .small {{ font-size: 8.5pt; color: #475569; }}
@@ -442,21 +447,27 @@ def _full_html(context: ReportContext, images: dict[str, bytes]) -> str:
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     body {{ font-family: 'DejaVu Sans', sans-serif; font-size: 11pt; line-height: 1.5; color: #0f172a; text-align: justify; }}
     p {{ margin: 0 0 6pt 0; text-indent: 1.25cm; }}
-    p.subtitle, p.small, p.note, .equation, .chart, td, th {{ text-indent: 0; }}
-    h1 {{ font-size: 16pt; margin: 0 0 4mm 0; color: #1e3a8a; text-align: left; }}
-    h2 {{ font-size: 13pt; margin: 7mm 0 3mm 0; color: #1e3a8a; border-bottom: 1px solid #cbd5e1; text-align: left; }}
-    h3 {{ font-size: 11.5pt; margin: 5mm 0 2mm 0; color: #334155; text-align: left; }}
-    .subtitle {{ color: #475569; font-size: 9pt; margin-top: 0; }}
-    table {{ border-collapse: collapse; width: 100%; margin: 2mm 0 3mm 0; border: 1px solid #475569; }}
-    th {{ background: #e2e8f0; text-align: left; padding: 2px 4px; font-size: 8.5pt; border: 1px solid #475569; }}
-    td {{ border: 1px solid #475569; padding: 2px 4px; font-size: 8.5pt; vertical-align: top; }}
-    table.small td, table.small th {{ font-size: 8pt; }}
-    .note {{ background: #fff7ed; border-left: 3px solid #f59e0b; padding: 2mm; }}
-    .warning {{ background: #fef2f2; border-left: 3px solid #dc2626; padding: 2mm; }}
-    .equation {{ background: #eff6ff; border: 1px solid #bfdbfe; padding: 3mm; font-size: 11pt; }}
+    p.subtitle, p.small, p.note, .equation, .chart, .kpi, td, th {{ text-indent: 0; }}
+    h1 {{ font-size: 16pt; margin: 0 0 3mm 0; padding-bottom: 2mm; color: #0f172a;
+          border-bottom: 2px solid #1e3a8a; text-align: left; }}
+    h2 {{ font-size: 12.5pt; margin: 7mm 0 3mm 0; padding-bottom: 1mm; color: #1e3a8a;
+          border-bottom: 1px solid #cbd5e1; text-align: left; }}
+    h3 {{ font-size: 11pt; margin: 5mm 0 2mm 0; color: #334155; text-align: left; }}
+    .subtitle {{ color: #475569; font-size: 9pt; margin: 0 0 3mm 0; }}
+    table {{ border-collapse: collapse; width: 100%; margin: 2.5mm 0 4mm 0; border: 1px solid #cbd5e1; }}
+    th {{ background: #f1f5f9; color: #0f172a; text-align: left; padding: 5px 7px; font-size: 8.5pt;
+          font-weight: 700; border: 1px solid #cbd5e1; border-bottom: 1.5px solid #94a3b8; }}
+    td {{ border: 1px solid #e2e8f0; padding: 5px 7px; font-size: 8.5pt; vertical-align: top; }}
+    tr.alt td {{ background: #f8fafc; }}
+    table.small td, table.small th {{ font-size: 8pt; padding: 4px 5px; }}
+    .note {{ background: #f8fafc; border-left: 3px solid #64748b; padding: 2.5mm 3.5mm; color: #334155; }}
+    .warning {{ background: #fef2f2; border-left: 3px solid #b91c1c; padding: 2.5mm 3.5mm; color: #7f1d1d; }}
+    .equation {{ background: #f8fafc; border: 1px solid #cbd5e1; padding: 3mm 4mm; font-size: 10.5pt; }}
     .chart {{ margin: 4mm 0; page-break-inside: avoid; }}
     .section {{ page-break-inside: auto; }}
-    .kpi {{ background: #f0fdf4; border: 1px solid #bbf7d0; padding: 3mm; font-size: 11pt; }}
+    .kpi {{ background: #f8fafc; border-left: 3px solid #1e3a8a; border-top: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;
+            padding: 3mm 4mm; font-size: 10.5pt; }}
     </style></head><body>
     {_shared_head(context)}
     <h2>1. Amostra e variáveis</h2>
@@ -563,29 +574,71 @@ def _set_cell_shading(cell: Any, color: str) -> None:
     tcPr.append(shd)
 
 
+def _set_cell_margins(cell: Any, top: int = 80, bottom: int = 80, left: int = 120, right: int = 120) -> None:
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcMar = OxmlElement("w:tcMar")
+    for side, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
+        node = OxmlElement(f"w:{side}")
+        node.set(qn("w:w"), str(val))
+        node.set(qn("w:type"), "dxa")
+        tcMar.append(node)
+    tcPr.append(tcMar)
+
+
+def _style_table_borders(table: Any, color: str = "CBD5E1") -> None:
+    tblPr = table._tbl.tblPr
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        el = OxmlElement(f"w:{edge}")
+        el.set(qn("w:val"), "single")
+        el.set(qn("w:sz"), "4")
+        el.set(qn("w:space"), "0")
+        el.set(qn("w:color"), color)
+        borders.append(el)
+    tblPr.append(borders)
+
+
 def _docx_table(doc: Document, headers: Sequence[str], rows: Sequence[Sequence[Any]],
                 widths: Optional[Sequence[float]] = None, font_size: float = 9.0) -> None:
     table = doc.add_table(rows=1, cols=len(headers))
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
-    hdr = table.rows[0].cells
+    _style_table_borders(table)
+    hdr_row = table.rows[0]
+    trPr = hdr_row._tr.get_or_add_trPr()
+    trPr.append(OxmlElement("w:tblHeader"))
+    trPr.append(OxmlElement("w:cantSplit"))
     for i, text in enumerate(headers):
-        hdr[i].text = str(text)
-        _set_cell_shading(hdr[i], "E2E8F0")
-        for p in hdr[i].paragraphs:
+        cell = hdr_row.cells[i]
+        cell.text = str(text)
+        _set_cell_shading(cell, "EEF2F7")
+        _set_cell_margins(cell)
+        for p in cell.paragraphs:
             p.paragraph_format.first_line_indent = Cm(0)
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0)
+            p.paragraph_format.line_spacing = 1.15
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT
             for run in p.runs:
                 run.bold = True
                 run.font.name = "Arial"
                 run.font.size = Pt(font_size)
-    for row in rows:
-        cells = table.add_row().cells
+                run.font.color.rgb = RGBColor(15, 23, 42)
+    for idx, row in enumerate(rows):
+        new_row = table.add_row()
+        new_row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         for i, value in enumerate(row):
-            cells[i].text = "" if value is None else str(value)
-            for p in cells[i].paragraphs:
+            cell = new_row.cells[i]
+            cell.text = "" if value is None else str(value)
+            if idx % 2 == 1:
+                _set_cell_shading(cell, "F8FAFC")
+            _set_cell_margins(cell)
+            for p in cell.paragraphs:
                 p.paragraph_format.first_line_indent = Cm(0)
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.line_spacing = 1.15
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 for run in p.runs:
                     run.font.name = "Arial"
@@ -728,18 +781,27 @@ def generate_report(context: ReportContext, path: str | Path, fmt: str, *, summa
 
 def _style_worksheet(ws: Any, freeze: str = "A2") -> None:
     ws.freeze_panes = freeze
-    header_fill = PatternFill("solid", fgColor="1E3A8A")
-    header_font = Font(color="FFFFFF", bold=True)
+    header_fill = PatternFill("solid", fgColor="EEF2F7")
+    header_font = Font(color="0F172A", bold=True)
+    zebra_fill = PatternFill("solid", fgColor="F8FAFC")
     thin = Side(style="thin", color="CBD5E1")
+    header_bottom = Side(style="medium", color="94A3B8")
+    ws.row_dimensions[1].height = 24
     for cell in ws[1]:
         cell.fill = header_fill
         cell.font = header_font
         cell.alignment = Alignment(wrap_text=True, vertical="center")
-        cell.border = Border(bottom=thin)
+        cell.border = Border(bottom=header_bottom, left=thin, right=thin)
+    for row_idx, row in enumerate(ws.iter_rows(min_row=2), start=2):
+        for cell in row:
+            if row_idx % 2 == 1:
+                cell.fill = zebra_fill
+            cell.border = Border(bottom=thin)
+            cell.alignment = Alignment(vertical="center")
     for column in ws.columns:
         letter = get_column_letter(column[0].column)
         max_len = max((len(str(c.value)) if c.value is not None else 0) for c in column)
-        ws.column_dimensions[letter].width = min(max(11, max_len + 2), 38)
+        ws.column_dimensions[letter].width = min(max(12, max_len + 3), 40)
     ws.auto_filter.ref = ws.dimensions
 
 

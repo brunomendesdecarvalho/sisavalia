@@ -179,11 +179,36 @@ def style_document(doc: Document) -> None:
         except Exception:
             pass
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        tblPr = table._tbl.tblPr
+        borders = OxmlElement("w:tblBorders")
+        for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+            el = OxmlElement(f"w:{edge}")
+            el.set(qn("w:val"), "single")
+            el.set(qn("w:sz"), "4")
+            el.set(qn("w:space"), "0")
+            el.set(qn("w:color"), "CBD5E1")
+            borders.append(el)
+        tblPr.append(borders)
         for row_index, row in enumerate(table.rows):
+            trPr = row._tr.get_or_add_trPr()
+            trPr.append(OxmlElement("w:cantSplit"))
+            if row_index == 0:
+                trPr.append(OxmlElement("w:tblHeader"))
             for cell in row.cells:
                 if row_index == 0:
-                    shade_cell(cell, "E2E8F0")
+                    shade_cell(cell, "EEF2F7")
+                elif row_index % 2 == 0:
+                    shade_cell(cell, "F8FAFC")
+                tcMar = OxmlElement("w:tcMar")
+                for side, val in (("top", 70), ("bottom", 70), ("left", 110), ("right", 110)):
+                    node = OxmlElement(f"w:{side}")
+                    node.set(qn("w:w"), str(val))
+                    node.set(qn("w:type"), "dxa")
+                    tcMar.append(node)
+                cell._tc.get_or_add_tcPr().append(tcMar)
                 for p in cell.paragraphs:
+                    p.paragraph_format.space_before = Pt(0)
+                    p.paragraph_format.space_after = Pt(0)
                     for run in p.runs:
                         set_run_font(run, 9, DARK, bold=(row_index == 0))
 

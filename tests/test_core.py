@@ -219,8 +219,33 @@ def test_justificativa_obrigatoria(example, fit_example):
 
 def test_arredondar_um_por_cento():
     value = round_to_one_percent(10233.53)
-    assert value == pytest.approx(10233.53, abs=102.34)
-    assert value % (10233.53 * 0.01) == pytest.approx(0.0, abs=1e-7)
+    assert value == pytest.approx(10200.0)
+    assert abs(value - 10233.53) <= 10233.53 * 0.01
+    assert round_to_one_percent(523418.72) == pytest.approx(523000.0)
+
+
+def test_transformacoes_y_e_sinal_inverso(example):
+    from core.regression_engine import inverse_y_transform
+    for transform in ("x", "ln(x)", "1/x", "x²", "√x"):
+        example.set_y_transform(transform)
+        fit = RegressionEngine.fit(example)
+        pred = fit.predict_at(VALS)
+        assert math.isfinite(pred.point) and 1000.0 < pred.point < 50000.0
+        assert pred.ci_low <= pred.point <= pred.ci_high
+    assert inverse_y_transform(np.array([25.0]), "x²")[0] == pytest.approx(5.0)
+    # 1/Area_m2 com coeficiente negativo significa que o valor SOBE com Area_m2 (não é invertido).
+    example.set_y_transform("x")
+    example.set_x("Area_m2", transformation="1/x", expected_sign=1)
+    fit_inv = RegressionEngine.fit(example)
+    coef = float(fit_inv.params["1/Area_m2"])
+    assert fit_inv._inverted("Area_m2") == (coef > 0)
+
+
+def test_busca_ignora_zero_em_imovel_desligado(example):
+    example.df.at[0, "Area_m2"] = 0.0
+    example.toggle_active(0, False)
+    outcome = ModelSearch(example).run()
+    assert any("ln(Area_m2)" in r.equation or "1/Area_m2" in r.equation for r in outcome.results)
 
 
 # ------------------------------------------------------------------- busca

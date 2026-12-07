@@ -306,12 +306,12 @@ def compute_extrapolation(manager: DataManager, fit: FitResult,
                           values: dict[str, Any]) -> tuple[list[ExtrapolationRow], Optional[float], list[str]]:
     rows: list[ExtrapolationRow] = []
     notes: list[str] = []
-    active_mask = manager.active_mask()
+    used_frame = manager.df.iloc[fit.used_positions] if fit.used_positions else manager.df[manager.active_mask()]
     base_values = {name: parse_number(values[name]) for name in fit.x_names}
     base_estimate = fit.estimate_at(base_values)
     for name in fit.x_names:
         column_type = manager.column_types.get(name, "Quantitativa")
-        series = pd.to_numeric(manager.df[name], errors="coerce")[active_mask]
+        series = pd.to_numeric(used_frame[name], errors="coerce")
         minimum, maximum = _safe_min_max(series)
         raw_value = base_values[name]
         situation = "dentro"

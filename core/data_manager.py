@@ -1009,7 +1009,6 @@ class DataManager:
             raise ValueError("Escolha a coluna B ou digite uma constante.")
         if self.column_types.get(column_a) == TEXT_TYPE or (column_b and self.column_types.get(column_b) == TEXT_TYPE):
             raise ValueError("As colunas da conta precisam ser numéricas.")
-        self.push_undo()
         name = self._check_column_name(name)
         a = pd.to_numeric(self.df[column_a], errors="coerce")
         b = pd.to_numeric(self.df[column_b], errors="coerce") if column_b else float(constant)
@@ -1026,6 +1025,7 @@ class DataManager:
             result = a / denominator
         if isinstance(result, pd.Series) and np.isinf(result).any():
             raise ValueError("A conta gerou um número infinito. Confira os valores.")
+        self.push_undo()
         self.df[name] = result.astype(float)
         self.column_types[name] = "Quantitativa"
         self.x_config[name] = {"selected": False, "transformation": "x", "expected_sign": 0, "description": ""}

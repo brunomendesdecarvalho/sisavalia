@@ -93,30 +93,27 @@ def write_abnt_docx(doc: Document, context: ReportContext, target: Path,
         style.paragraph_format.space_after = Pt(6)
         style.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
-    def centred(text: str, size: int = 12, bold: bool = False) -> None:
+    def centred(text: str, size: int = 12, bold: bool = False, space_before: float = 0) -> None:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.first_line_indent = Cm(0)
         p.paragraph_format.line_spacing = 1.5
+        if space_before:
+            p.paragraph_format.space_before = Pt(space_before)
         run = p.add_run(text)
         run.font.name = "Arial"
         run.font.size = Pt(size)
         run.bold = bold
 
-    # Capa
-    for _ in range(5):
-        doc.add_paragraph("")
-    centred("LAUDO TÉCNICO DE AVALIAÇÃO DE IMÓVEL", 16, True)
-    centred(_or(meta.get("work_name"), "Trabalho de avaliação"), 12, True)
-    for _ in range(6):
-        doc.add_paragraph("")
-    centred(f"Solicitante: {_or(meta.get('requester'))}")
-    centred(f"Responsável técnico: {_or(meta.get('technical_name'))}")
-    for _ in range(5):
-        doc.add_paragraph("")
+    # Capa sóbria (ABNT)
+    centred("LAUDO TÉCNICO DE AVALIAÇÃO DE IMÓVEL", 16, True, space_before=110)
+    centred(_or(meta.get("work_name"), "Trabalho de avaliação"), 12, True, space_before=12)
+    centred(f"Solicitante: {_or(meta.get('requester'))}", 12, False, space_before=120)
+    centred(f"Responsável técnico: {_or(meta.get('technical_name'))}", 12, False, space_before=6)
     centred(
         f"{_or(meta.get('signature_city') or meta.get('city'), 'Local')}, "
-        f"{format_date_br(meta.get('reference_date') or meta.get('date', ''))}"
+        f"{format_date_br(meta.get('reference_date') or meta.get('date', ''))}",
+        12, False, space_before=150,
     )
     doc.add_page_break()
 
@@ -144,7 +141,7 @@ def write_abnt_docx(doc: Document, context: ReportContext, target: Path,
             widths=[3.0, 2.2, 3.4, 2.2, 2.6, 2.6], font_size=8.0,
         )
     else:
-        doc.add_paragraph("Nenhum avaliando incluído. Incluir na aba 4 para completar o resumo.")
+        doc.add_paragraph("Nenhum avaliando incluído. Incluir na aba 3 para completar o resumo.")
     doc.add_page_break()
 
     chapters = [
@@ -205,7 +202,7 @@ def write_abnt_docx(doc: Document, context: ReportContext, target: Path,
 
     _heading(doc, chapters[7])
     if not context.evaluations:
-        doc.add_paragraph("Nenhum avaliando incluído. A especificação será calculada após a inclusão na aba 4.")
+        doc.add_paragraph("Nenhum avaliando incluído. A especificação será calculada após a inclusão na aba 3.")
     for result in context.evaluations:
         _heading(doc, f"Avaliando: {result.name}", 2)
         _docx_table(doc, ["Item", "O que verifica", "Grau", "Pontos", "Explicação"],

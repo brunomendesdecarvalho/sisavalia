@@ -129,7 +129,8 @@ class ModelSearch:
         key = f"{name}::{transformation}"
         if key not in self._cache:
             try:
-                self._cache[key] = transform_series(self.manager.df[name], transformation).astype(float)
+                raw = pd.to_numeric(self.manager.df[name], errors="coerce").where(self.manager.active_mask())
+                self._cache[key] = transform_series(raw, transformation).astype(float)
             except (ValueError, TypeError):
                 self._cache[key] = pd.Series(np.nan, index=self.manager.df.index, dtype=float)
         return self._cache[key]

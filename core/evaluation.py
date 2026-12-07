@@ -81,10 +81,10 @@ def arbitrio_range(estimate: float) -> tuple[float, float]:
 
 
 def round_to_one_percent(estimate: float) -> float:
-    """Arredonda para o incremento de 1% do próprio valor estimado."""
+    """Arredonda para um incremento decimal limpo com diferença de até 1% (NBR 14653-2)."""
     if not math.isfinite(estimate) or estimate == 0:
         return estimate
-    step = abs(estimate) * 0.01
+    step = 10.0 ** math.floor(math.log10(abs(estimate) * 0.01))
     return round(estimate / step) * step
 
 

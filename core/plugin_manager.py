@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import importlib.util
 import inspect
-import json
 import re
 import sys
 import unicodedata
@@ -15,6 +14,7 @@ import pandas as pd
 
 from .app_paths import app_data_dir, log_exception, resource_path
 from .plugin_base import BasePlugin
+from .project_io import ProjectIO
 
 
 @dataclass
@@ -32,38 +32,22 @@ class PluginManager:
         self.errors: list[str] = []
         self.extra_dirs: list[Path] = self._load_extra_dirs()
 
-    @staticmethod
-    def _config_file() -> Path:
-        return app_data_dir() / "config.json"
-
     def _load_extra_dirs(self) -> list[Path]:
-        try:
-            raw = json.loads(self._config_file().read_text(encoding="utf-8"))
-            values = raw.get(self.CONFIG_KEY, [])
-            if not isinstance(values, list):
-                return []
-            result: list[Path] = []
-            for value in values:
-                path = Path(str(value)).expanduser()
-                if path.is_dir() and path not in result:
-                    result.append(path)
-            return result
-        except Exception:
+        values = ProjectIO().read_config().get(self.CONFIG_KEY, [])
+        if not isinstance(values, list):
             return []
+        result: list[Path] = []
+        for value in values:
+            path = Path(str(value)).expanduser()
+            if path.is_dir() and path not in result:
+                result.append(path)
+        return result
 
     def _save_extra_dirs(self) -> None:
-        config_file = self._config_file()
-        try:
-            config: dict[str, Any] = {}
-            if config_file.exists():
-                loaded = json.loads(config_file.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict):
-                    config = loaded
-            config[self.CONFIG_KEY] = [str(path) for path in self.extra_dirs]
-            config_file.parent.mkdir(parents=True, exist_ok=True)
-            config_file.write_text(json.dumps(config, ensure_ascii=False, indent=1), encoding="utf-8")
-        except OSError:
-            return
+        io = ProjectIO()
+        config = io.read_config()
+        config[self.CONFIG_KEY] = [str(path) for path in self.extra_dirs]
+        io.write_config(config)
 
     def plugin_directories(self) -> list[Path]:
         dirs: list[Path] = [resource_path("plugins")]

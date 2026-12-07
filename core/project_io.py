@@ -139,16 +139,6 @@ class ProjectIO:
         except OSError as exc:
             LOGGER.debug("Autosave não removido: %s", exc)
 
-    def autosave_datetime(self) -> Optional[str]:
-        if not self.has_autosave():
-            return None
-        try:
-            with zipfile.ZipFile(self.autosave_file, "r") as zf:
-                state = json.loads(zf.read("project.json").decode("utf-8"))
-            return state.get("saved_at")
-        except Exception:
-            return None
-
     # ---------------------------------------------------------------- config
     def read_config(self) -> dict[str, Any]:
         default = {"recent_files": [], "theme": "Pequena", "theme_explicit": False, "last_directory": str(Path.home())}

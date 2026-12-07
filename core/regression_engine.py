@@ -64,6 +64,8 @@ def inverse_y_transform(values: np.ndarray, transformation: str) -> np.ndarray:
     if transformation == "1/x":
         with np.errstate(divide="ignore", invalid="ignore"):
             return np.where(arr != 0, 1.0 / arr, np.nan)
+    if transformation == "x²":
+        return np.where(arr >= 0, np.sqrt(arr), np.nan)
     if transformation == "√x":
         return np.where(arr >= 0, arr ** 2, np.nan)
     return arr
@@ -323,40 +325,21 @@ class FitResult:
         return result
 
     def _inverted(self, name: str) -> bool:
-        expected = self.extra.get("expected_signs", {}).get(name, 0)
-        coefficient = float(self.params.get(name, 0.0))
-        return (expected > 0 and coefficient < 0) or (expected < 0 and coefficient > 0)
+        expected = int(self.extra.get("expected_signs", {}).get(name, 0))
+        if expected == 0 or name not in self.x_names:
+            return False
+        idx = self.x_names.index(name)
+        display = self.design_names[idx]
+        coefficient = float(self.params.get(display, 0.0))
+        x_t = self.x_transforms[idx]
+        # 1/x inverte o sentido da derivada; se só X ou só Y usar 1/x, o sinal efetivo inverte.
+        effective = -coefficient if ((x_t == "1/x") ^ (self.y_transform == "1/x")) else coefficient
+        return (expected > 0 and effective < 0) or (expected < 0 and effective > 0)
 
     def curve(self, variable: str, base_values: dict[str, Any], points: int = 120
               ) -> pd.DataFrame:
-        if variable not in self.x_names:
-            raise ModelError("Escolha uma variável do modelo para desenhar a curva.")
-        idx = self.x_names.index(variable)
-        transform = self.x_transforms[idx]
-        raw_series = self.extra.get("raw_x", {}).get(variable)
-        if raw_series is None or len(raw_series) == 0:
-            raise ModelError("Sem dados para desenhar a curva.")
-        raw = np.asarray(raw_series, dtype=float)
-        low, high = float(np.nanmin(raw)), float(np.nanmax(raw))
-        if not math.isfinite(low) or not math.isfinite(high) or high <= low:
-            raise ModelError("A variável não tem faixa suficiente para a curva.")
-        margin = (high - low) * 0.05
-        grid = np.linspace(low - margin, high + margin, max(points, 20))
-        if transform in ("ln(x)", "1/x"):
-            grid = grid[grid > 0]
-        if transform == "√x":
-            grid = grid[grid >= 0]
-        xs: list[float] = []
-        ys: list[float] = []
-        for value in grid:
-            vals = dict(base_values)
-            vals[variable] = float(value)
-            try:
-                xs.append(float(value))
-                ys.append(self.estimate_at(vals))
-            except (ModelError, ValueError, OverflowError):
-                continue
-        return pd.DataFrame({"x": xs, "y": ys})
+        df = self.curve_bands(variable, base_values, points=points)
+        return df[["x", "y"]] if not df.empty else pd.DataFrame({"x": [], "y": []})
 
     def curve_bands(self, variable: str, base_values: dict[str, Any], *, level: float = 0.80,
                     points: int = 120) -> pd.DataFrame:
@@ -571,15 +554,16 @@ class RegressionEngine:
             display = transformation_label(spec["name"], spec["transformation"])
             expected = int(spec.get("expected_sign", 0))
             coefficient = float(params.get(display, 0.0))
-            if expected > 0 and coefficient < 0:
+            effective = -coefficient if ((spec["transformation"] == "1/x") ^ (manager.y_transform == "1/x")) else coefficient
+            if expected > 0 and effective < 0:
                 warnings.append(
                     f"Sinal invertido em {display}: você esperava que o valor subisse quando "
-                    "esta variável aumenta, mas o coeficiente ficou negativo. Nada foi forçado."
+                    "esta variável aumenta, mas o efeito estimado ficou negativo. Nada foi forçado."
                 )
-            elif expected < 0 and coefficient > 0:
+            elif expected < 0 and effective > 0:
                 warnings.append(
                     f"Sinal invertido em {display}: você esperava que o valor descesse quando "
-                    "esta variável aumenta, mas o coeficiente ficou positivo. Nada foi forçado."
+                    "esta variável aumenta, mas o efeito estimado ficou positivo. Nada foi forçado."
                 )
         if results.rsquared < 0.75:
             warnings.append(
